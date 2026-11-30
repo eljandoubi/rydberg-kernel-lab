@@ -30,6 +30,7 @@ EXPLORATORY = (
     ("E1", "qek_2us_global", "wl"),
     ("E2", "qek_2us_local", "wl_labeled"),
     ("E3", "qek_2us_global", "size"),
+    ("E4", "qek_1us_global_library", "qek_1us_global"),
 )
 MARKERS = ("<!-- results:start -->", "<!-- results:end -->")
 

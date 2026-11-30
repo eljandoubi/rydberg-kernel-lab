@@ -22,6 +22,21 @@ def exp_gram(divergence: np.ndarray, mu: float) -> np.ndarray:
     return np.exp(-mu * divergence)
 
 
+def library_histograms(hist: np.ndarray, sizes: np.ndarray) -> np.ndarray:
+    """The histograms as qek.kernel.FastQEK sees them.
+
+    The library empties the bin where every atom is excited and scipy's Jensen-Shannon
+    distance rescales what is left to sum to one. hist has shape (graphs, times, bins) and
+    sizes holds the number of atoms of each graph.
+    """
+    out = hist.copy()
+    out[np.arange(len(out)), :, sizes] = 0.0
+    left = out.sum(axis=-1, keepdims=True)
+    if (left <= 0).any():
+        raise ValueError("a histogram has all its shots in the bin where every atom is excited")
+    return out / left
+
+
 def pooled_gram(divergences: list[np.ndarray], mu: float) -> np.ndarray:
     """Average of the kernels of several stages: a sum of kernels is a kernel."""
     return np.mean([exp_gram(d, mu) for d in divergences], axis=0)

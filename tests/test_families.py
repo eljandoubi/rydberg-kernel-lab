@@ -19,6 +19,7 @@ from rydkernel.families import (
 )
 from rydkernel.fetch import archive_name
 from rydkernel.graphs import Graph
+from rydkernel.kernels import js_divergence
 
 
 def graph(n, edges, label=0, idx=0):
@@ -112,6 +113,7 @@ def test_build_families_names_and_properties_on_a_toy_dataset(tmp_path):
         "hardcore_pooled",
         "qek_1us_global",
         "qek_1us_global_pooled",
+        "qek_1us_global_library",
         "qek_1us_local",
         "qek_1us_local_pooled",
     ]
@@ -122,3 +124,22 @@ def test_build_families_names_and_properties_on_a_toy_dataset(tmp_path):
             assert np.linalg.eigvalsh(gram).min() > -1e-9
     assert len(families["qek_1us_global"].grams) == len(MU_GRID)
     assert len(families["hardcore"].grams) == len(MU_GRID) * len(FUGACITIES)
+
+
+def test_the_library_family_empties_the_all_excited_bin_of_every_graph(tmp_path):
+    (tmp_path / "raw").mkdir()
+    for detuning in ("global", "local"):
+        toy_archive(tmp_path / "raw" / archive_name("TOY", 1, detuning))
+    families = build_families(load_dataset(tmp_path, "TOY", durations=(1,)))
+    mu = 10.0
+    plain = families["qek_1us_global"].grams[(mu,)]
+    library = families["qek_1us_global_library"].grams[(mu,)]
+    # archive order 0, 1, 2, 3: at the last time graph 0 has 0.8 of its shots in the full bin
+    full = np.array([[0.2, 0.0, 0.8, 0.0, 0.0], [0.5, 0.5, 0.0, 0.0, 0.0]])
+    emptied = np.array([[1.0, 0.0, 0.0, 0.0, 0.0], [0.5, 0.5, 0.0, 0.0, 0.0]])
+    assert plain[0, 1] == pytest.approx(math.exp(-mu * js_divergence(full[:1], full[1:])[0, 0]))
+    assert library[0, 1] == pytest.approx(
+        math.exp(-mu * js_divergence(emptied[:1], emptied[1:])[0, 0])
+    )
+    assert library[0, 1] != pytest.approx(plain[0, 1])
+    assert library[1:, 1:] == pytest.approx(plain[1:, 1:])

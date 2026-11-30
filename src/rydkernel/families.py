@@ -13,13 +13,14 @@ from rydkernel.baselines import (
 )
 from rydkernel.dataset import Dataset
 from rydkernel.graphs import Graph
-from rydkernel.kernels import exp_gram, js_divergence, pooled_gram
+from rydkernel.kernels import exp_gram, js_divergence, library_histograms, pooled_gram
 from rydkernel.protocol import Family
 
 MU_GRID = (1.0, 3.0, 10.0, 30.0, 100.0, 300.0)
 GAMMA_GRID = (0.01, 0.1, 1.0)
 WL_DEPTHS = (0, 1, 2, 3, 4, 5)
 FUGACITIES = (0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0)
+LIBRARY_SETTING = (1, "global")
 
 
 def standardize(x: np.ndarray) -> np.ndarray:
@@ -84,6 +85,7 @@ def hardcore_family(
 
 def build_families(data: Dataset) -> dict[str, Family]:
     graphs = data.graphs
+    sizes = np.array([g.n for g in graphs])
     families = [
         rbf_family("size", size_features(graphs)),
         rbf_family("degree", degree_shares(graphs)),
@@ -96,4 +98,7 @@ def build_families(data: Dataset) -> dict[str, Family]:
         base = f"qek_{duration}us_{detuning}"
         families.append(qek_family(base, quantum.hist, pooled=False))
         families.append(qek_family(f"{base}_pooled", quantum.hist, pooled=True))
+        if (duration, detuning) == LIBRARY_SETTING:
+            last = library_histograms(quantum.hist[:, -1:], sizes)
+            families.append(qek_family(f"{base}_library", last, pooled=False))
     return {family.name: family for family in families}

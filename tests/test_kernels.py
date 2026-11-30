@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy.spatial.distance import jensenshannon
 
-from rydkernel.kernels import entropy, exp_gram, js_divergence, pooled_gram
+from rydkernel.kernels import entropy, exp_gram, js_divergence, library_histograms, pooled_gram
 
 
 def hand_entropy(p):
@@ -66,6 +66,39 @@ def test_gram_has_unit_diagonal_and_is_positive_semidefinite():
 def test_gram_value_is_exp_of_minus_mu_times_the_divergence():
     gram = exp_gram(np.array([[0.0, 0.3], [0.3, 0.0]]), mu=2.0)
     assert gram[0, 1] == pytest.approx(math.exp(-0.6))
+
+
+def test_library_histograms_empty_the_full_bin_of_each_graph_and_rescale_the_rest():
+    hist = np.array(
+        [
+            [[0.5, 0.0, 0.3, 0.2, 0.0], [0.1, 0.2, 0.3, 0.4, 0.0]],
+            [[0.9, 0.1, 0.0, 0.0, 0.0], [0.2, 0.4, 0.4, 0.0, 0.0]],
+        ]
+    )
+    out = library_histograms(hist, np.array([3, 2]))
+    assert out[0, 0].tolist() == pytest.approx([0.5 / 0.8, 0.0, 0.3 / 0.8, 0.0, 0.0])
+    assert out[0, 1].tolist() == pytest.approx([1 / 6, 2 / 6, 3 / 6, 0.0, 0.0])
+    assert out[1, 0].tolist() == pytest.approx([0.9, 0.1, 0.0, 0.0, 0.0])
+    assert out[1, 1].tolist() == pytest.approx([1 / 3, 2 / 3, 0.0, 0.0, 0.0])
+    assert hist[0, 0, 3] == 0.2
+
+
+def test_library_histograms_match_scipy_on_the_vectors_the_library_builds():
+    rng = np.random.default_rng(4)
+    hist = random_histograms(rng, 6, 7)[:, None, :]
+    sizes = np.array([6, 6, 5, 4, 3, 6])
+    out = library_histograms(hist, sizes)[:, 0]
+    for a, b in ((0, 1), (2, 3), (4, 5)):
+        raw_a, raw_b = hist[a, 0].copy(), hist[b, 0].copy()
+        raw_a[sizes[a]] = raw_b[sizes[b]] = 0.0
+        expected = jensenshannon(raw_a, raw_b) ** 2
+        assert js_divergence(out[a : a + 1], out[b : b + 1])[0, 0] == pytest.approx(expected)
+
+
+def test_library_histograms_refuse_a_graph_with_every_shot_in_the_full_bin():
+    hist = np.array([[[0.0, 0.0, 1.0]]])
+    with pytest.raises(ValueError, match="every atom is excited"):
+        library_histograms(hist, np.array([2]))
 
 
 def test_pooled_gram_is_the_mean_of_the_stage_kernels():

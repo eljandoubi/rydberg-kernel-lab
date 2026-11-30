@@ -79,6 +79,18 @@ def test_exploratory_contrasts_are_computed_and_labelled_in_the_tables():
     assert "| E1: qek_2us_global minus wl | +50.0" in text
 
 
+def test_the_library_convention_is_compared_with_the_kernel_as_defined_here():
+    y = np.array([0, 1] * 5)
+    flat = np.zeros((2, 10))
+    outcomes = {
+        "qek_1us_global": outcome([[1, 0] * 5] * 2, flat),
+        "qek_1us_global_library": outcome([[1] * 10] * 2, flat),
+    }
+    e4 = summarize(y, outcomes, n_boot=100)["exploratory"]["E4"]
+    assert (e4["a"], e4["b"]) == ("qek_1us_global_library", "qek_1us_global")
+    assert e4["diff"] == pytest.approx(0.5)
+
+
 def fake(c1=0.0, c5=0.0, c6=0.0, c7=0.0, low8=-0.1, low9=-0.1, shuffled=0.6, mdd=0.06):
     def contrast(diff, low=-0.1):
         return {"diff": diff, "low": low, "min_detectable": mdd}
