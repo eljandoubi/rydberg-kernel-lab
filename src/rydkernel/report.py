@@ -26,6 +26,11 @@ CONTRASTS = (
     ("C8", "qek_1us_global_pooled", "best_classical"),
     ("C9", "qek_1us_local_pooled", "best_classical"),
 )
+EXPLORATORY = (
+    ("E1", "qek_2us_global", "wl"),
+    ("E2", "qek_2us_local", "wl_labeled"),
+    ("E3", "qek_2us_global", "size"),
+)
 MARKERS = ("<!-- results:start -->", "<!-- results:end -->")
 
 
@@ -47,21 +52,23 @@ def summarize(y: np.ndarray, outcomes: dict[str, Outcome], n_boot: int = 2000) -
         }
     classical = [m for m in CLASSICAL if m in methods]
     best = max(classical, key=lambda m: methods[m]["accuracy"]) if classical else None
-    contrasts = {}
-    for label, a, b in CONTRASTS:
-        b = best if b == "best_classical" else b
-        if a in per_graph and b in per_graph:
-            contrasts[label] = {
-                "a": a,
-                "b": b,
-                **paired_difference(per_graph[a], per_graph[b], n_boot=n_boot),
-            }
+
+    def contrast_set(specs):
+        found = {}
+        for label, a, b in specs:
+            b = best if b == "best_classical" else b
+            if a in per_graph and b in per_graph:
+                paired = paired_difference(per_graph[a], per_graph[b], n_boot=n_boot)
+                found[label] = {"a": a, "b": b, **paired}
+        return found
+
     return {
         "n": int(len(y)),
         "majority_rate": majority_rate,
         "best_classical": best,
         "methods": methods,
-        "contrasts": contrasts,
+        "contrasts": contrast_set(CONTRASTS),
+        "exploratory": contrast_set(EXPLORATORY),
     }
 
 
@@ -120,12 +127,12 @@ def method_table(summary: dict) -> list[str]:
     return lines
 
 
-def contrast_table(summary: dict) -> list[str]:
+def contrast_table(summary: dict, key: str = "contrasts") -> list[str]:
     lines = [
         "| contrast | first minus second, points [95% interval] | smallest gap at 80% power |",
         "|---|---|---|",
     ]
-    for label, c in summary["contrasts"].items():
+    for label, c in summary[key].items():
         lines.append(
             f"| {label}: {c['a']} minus {c['b']} | {points(c['diff'])} "
             f"[{points(c['low'])}, {points(c['high'])}] | {percent(c['min_detectable'])} |"
@@ -145,6 +152,13 @@ def markdown(summaries: dict[str, dict], checks: dict[str, dict]) -> str:
             *contrast_table(summary),
             "",
         ]
+        if summary.get("exploratory"):
+            lines += [
+                "Exploratory contrasts, added after the results were seen:",
+                "",
+                *contrast_table(summary, "exploratory"),
+                "",
+            ]
     lines += ["### Hypotheses", "", "| | status |", "|---|---|"]
     lines += [f"| {key} | {value['status']} |" for key, value in checks.items()]
     return "\n".join(lines) + "\n"

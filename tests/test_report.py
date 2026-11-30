@@ -59,6 +59,21 @@ def test_best_classical_resolves_the_last_two_contrasts():
     assert summary["contrasts"]["C8"]["diff"] == pytest.approx(-0.5)
     assert summary["contrasts"]["C9"]["diff"] == pytest.approx(0.0)
     assert "C1" not in summary["contrasts"]
+    assert summary["exploratory"] == {}
+
+
+def test_exploratory_contrasts_are_computed_and_labelled_in_the_tables():
+    y = np.array([0, 1] * 5)
+    flat = np.zeros((2, 10))
+    outcomes = {
+        "qek_2us_global": outcome([[1] * 10] * 2, flat),
+        "wl": outcome([[1, 0] * 5] * 2, flat),
+    }
+    summary = summarize(y, outcomes, n_boot=100)
+    assert summary["exploratory"]["E1"]["diff"] == pytest.approx(0.5)
+    text = markdown({"X": summary}, {})
+    assert "Exploratory contrasts, added after the results were seen:" in text
+    assert "| E1: qek_2us_global minus wl | +50.0" in text
 
 
 def fake(c1=0.0, c5=0.0, c6=0.0, c7=0.0, low8=-0.1, low9=-0.1, shuffled=0.6, mdd=0.06):
