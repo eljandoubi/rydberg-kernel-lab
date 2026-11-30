@@ -45,6 +45,14 @@ def test_the_network_ignores_node_order():
     assert torch.allclose(a, b, atol=1e-5)
 
 
+def test_the_network_reads_the_edges():
+    bare = Graph(0, 0, (0, 1, 2, 0), ())
+    linked = Graph(0, 0, (0, 1, 2, 0), ((0, 1), (1, 2)))
+    torch.manual_seed(0)
+    model = GIN(3).eval()
+    assert not torch.allclose(model(*pad([bare], 3)), model(*pad([linked], 3)), atol=1e-4)
+
+
 def test_the_network_ignores_padding():
     rng = np.random.default_rng(1)
     g = random_graph(rng, 5)

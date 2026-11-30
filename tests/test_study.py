@@ -53,6 +53,7 @@ def test_run_dataset_scores_the_requested_methods_and_the_shuffled_controls():
         "size@shuffled",
     ]
     assert all(out.correct.shape == (1, 24) for out in outcomes.values())
+    assert not (outcomes["size"].correct == outcomes["size@shuffled"].correct).all()
     assert [line.split(":")[0] for line in logged] == ["SYN size", "SYN qek_1us_global"]
 
 

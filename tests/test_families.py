@@ -86,6 +86,7 @@ def test_hardcore_family_single_has_a_gram_per_fugacity_and_mu_and_pooled_one_pe
     pooled = hardcore_family("h", graphs, pooled=True, mu_grid=(1.0, 10.0), fugacities=(0.5, 2.0))
     assert list(single.grams) == [(0.5, 1.0), (0.5, 10.0), (2.0, 1.0), (2.0, 10.0)]
     assert list(pooled.grams) == [(1.0,), (10.0,)]
+    assert not np.allclose(single.grams[(0.5, 10.0)], single.grams[(2.0, 10.0)])
     mean = (single.grams[(0.5, 10.0)] + single.grams[(2.0, 10.0)]) / 2
     assert pooled.grams[(10.0,)] == pytest.approx(mean)
 
