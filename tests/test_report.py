@@ -150,3 +150,9 @@ def test_fill_markers_replaces_only_the_block_between_them():
     assert fill_markers(filled, "new block") == filled
     with pytest.raises(ValueError, match="markers"):
         fill_markers("no markers here", "x")
+
+
+def test_one_repeat_has_a_spread_of_zero_not_nan():
+    y = np.array([0, 1] * 5)
+    summary = summarize(y, {"majority": outcome([[1, 0] * 5])}, n_boot=50)
+    assert summary["methods"]["majority"]["sd_repeats"] == 0.0

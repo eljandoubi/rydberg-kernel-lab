@@ -36,16 +36,17 @@ def summarize(y: np.ndarray, outcomes: dict[str, Outcome], n_boot: int = 2000) -
         labels = labels_for(name, y)
         per_graph[name] = per_graph_accuracy(out.correct)
         mean, low, high = accuracy_interval(per_graph[name], n_boot=n_boot)
+        by_repeat = out.correct.mean(axis=1)
         methods[name] = {
             "accuracy": mean,
             "low": low,
             "high": high,
             "balanced": balanced_accuracy(per_graph[name], labels),
             "auc": None if name.startswith("majority") else auc(out.score, labels),
-            "sd_repeats": float(out.correct.mean(axis=1).std(ddof=1)),
+            "sd_repeats": float(by_repeat.std(ddof=1)) if len(by_repeat) > 1 else 0.0,
         }
     classical = [m for m in CLASSICAL if m in methods]
-    best = max(classical, key=lambda m: methods[m]["accuracy"])
+    best = max(classical, key=lambda m: methods[m]["accuracy"]) if classical else None
     contrasts = {}
     for label, a, b in CONTRASTS:
         b = best if b == "best_classical" else b

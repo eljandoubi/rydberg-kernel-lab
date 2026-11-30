@@ -1,6 +1,8 @@
 import json
 import zipfile
 
+import numpy as np
+
 
 def graph_doc(idx, x, edges, label, bitstrings):
     """One JSON document in the schema of the authors' archives (correlation matrices omitted)."""
@@ -68,3 +70,23 @@ def toy_histograms():
 
 def toy_archive(path, shift=0):
     write_archive(path, toy_docs(shift))
+
+
+def synthetic_docs(count=24, seed=0, shift=0.0):
+    """Path graphs whose shots excite more atoms for class 1, so a kernel can learn the label."""
+    rng = np.random.default_rng(seed)
+    docs = []
+    for i in range(count):
+        n, label = 4 + i % 5, i % 2
+        edges = [(a, a + 1) for a in range(n - 1)]
+        bitstrings = {}
+        for time in (100, 200):
+            counts = {}
+            for _ in range(40):
+                bits = "".join(
+                    "1" if rng.random() < 0.2 + 0.4 * label + shift else "0" for _ in range(n)
+                )
+                counts[bits] = counts.get(bits, 0) + 1
+            bitstrings[time] = counts
+        docs.append(graph_doc(i, [[1.0, 0.0]] * n, edges, label, bitstrings))
+    return docs
