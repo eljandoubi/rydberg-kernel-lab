@@ -39,6 +39,9 @@ def test_summarize_reports_accuracy_balanced_accuracy_and_the_best_classical_met
     assert wl["low"] <= 0.75 <= wl["high"]
     assert wl["sd_repeats"] == pytest.approx(np.std([0.8, 0.7], ddof=1))
     assert summary["methods"]["majority"]["auc"] is None
+    assert "vs_majority" not in summary["methods"]["majority"]
+    assert "vs_majority" not in summary["methods"]["wl@shuffled"]
+    assert summary["methods"]["wl"]["vs_majority"]["diff"] == pytest.approx(0.75 - 0.6)
     assert summary["methods"]["wl"]["auc"] == pytest.approx(1.0)
 
 
@@ -126,6 +129,7 @@ def test_tables_round_accuracies_to_a_tenth_of_a_percent():
                 "balanced": 0.6,
                 "auc": 0.71234,
                 "sd_repeats": 0.012,
+                "vs_majority": {"diff": 0.0467, "low": -0.021, "high": 0.1},
             },
             "majority": {
                 "accuracy": 0.5,
@@ -148,8 +152,8 @@ def test_tables_round_accuracies_to_a_tenth_of_a_percent():
         },
     }
     methods = "\n".join(method_table(summary))
-    assert "| wl | 66.7 [50.0, 83.3] | 60.0 | 0.712 | 1.2 |" in methods
-    assert "| majority | 50.0 [40.0, 60.0] | 50.0 | n/a | 0.0 |" in methods
+    assert "| wl | 66.7 [50.0, 83.3] | +4.7 [-2.1, +10.0] | 60.0 | 0.712 | 1.2 |" in methods
+    assert "| majority | 50.0 [40.0, 60.0] | n/a | 50.0 | n/a | 0.0 |" in methods
     contrasts = "\n".join(contrast_table(summary))
     assert "| C1: wl minus majority | +16.7 [-2.0, +30.0] | 5.6 |" in contrasts
     text = markdown({"MUTAG": summary}, {"H1": {"status": "supported"}})

@@ -50,6 +50,9 @@ def summarize(y: np.ndarray, outcomes: dict[str, Outcome], n_boot: int = 2000) -
             "auc": None if name.startswith("majority") else auc(out.score, labels),
             "sd_repeats": float(by_repeat.std(ddof=1)) if len(by_repeat) > 1 else 0.0,
         }
+        if "majority" in outcomes and name != "majority" and not name.endswith(SHUFFLED):
+            paired = paired_difference(per_graph[name], per_graph["majority"], n_boot=n_boot)
+            methods[name]["vs_majority"] = {k: paired[k] for k in ("diff", "low", "high")}
     classical = [m for m in CLASSICAL if m in methods]
     best = max(classical, key=lambda m: methods[m]["accuracy"]) if classical else None
 
@@ -115,14 +118,19 @@ def points(x: float) -> str:
 
 def method_table(summary: dict) -> list[str]:
     lines = [
-        "| method | accuracy % [95% interval] | balanced accuracy % | AUC | sd over repeats |",
-        "|---|---|---|---|---|",
+        "| method | accuracy % [95% interval] | minus majority, points [95% interval] "
+        "| balanced accuracy % | AUC | sd over repeats |",
+        "|---|---|---|---|---|---|",
     ]
     for name, m in summary["methods"].items():
         auc_text = "n/a" if m["auc"] is None else f"{m['auc']:.3f}"
+        v = m.get("vs_majority")
+        gap = (
+            "n/a" if v is None else f"{points(v['diff'])} [{points(v['low'])}, {points(v['high'])}]"
+        )
         lines.append(
             f"| {name} | {percent(m['accuracy'])} [{percent(m['low'])}, {percent(m['high'])}] "
-            f"| {percent(m['balanced'])} | {auc_text} | {percent(m['sd_repeats'])} |"
+            f"| {gap} | {percent(m['balanced'])} | {auc_text} | {percent(m['sd_repeats'])} |"
         )
     return lines
 
