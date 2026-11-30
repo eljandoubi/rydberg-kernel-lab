@@ -1,0 +1,40 @@
+{
+ "versions": {
+  "quantum-evolution-kernel": "0.3.4",
+  "pulser": "1.5.7",
+  "pulser-simulation": "1.5.7"
+ },
+ "sample_size": 279,
+ "kernel": {
+  "samples": 100,
+  "share_of_shots_with_every_atom_excited": {
+   "mean": 2e-05,
+   "max": 0.001,
+   "graphs_with_some": 2
+  },
+  "max_abs_difference_to_FastQEK": {
+   "whole_histogram": {
+    "1.0": 0.002600000037096706,
+    "10.0": 0.016125397180547618,
+    "100.0": 0.033051163032978614
+   },
+   "all_excited_bin_emptied": {
+    "1.0": 6.661338147750939e-16,
+    "10.0": 5.218048215738236e-15,
+    "100.0": 3.164135620181696e-14
+   }
+  }
+ },
+ "emulation": {
+  "sequences": 96,
+  "within_chance": 93,
+  "median_distance": 0.01800000000000001,
+  "median_chance_95th_percentile": 0.03657999999999999,
+  "largest_distance": {
+   "index": 135,
+   "atoms": 8,
+   "distance": 0.05165,
+   "chance_95th_percentile": 0.038559999999999955
+  }
+ }
+}
