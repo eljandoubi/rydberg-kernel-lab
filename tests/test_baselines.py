@@ -84,6 +84,13 @@ def test_wl_gram_does_not_depend_on_node_order():
     assert gram[0, 2] < 1.0
 
 
+def test_wl_refinement_ignores_the_order_in_which_the_neighbours_are_listed():
+    # the centre sees the colours 1 and 2 in one order in `a` and in the other in `b`
+    a = graph(3, [(0, 1), (0, 2)], labels=[0, 1, 2])
+    b = graph(3, [(0, 1), (0, 2)], labels=[0, 2, 1])
+    assert wl_grams([a, b], depth=1, labeled=True)[1][0, 1] == pytest.approx(1.0)
+
+
 def test_independent_set_counts_for_graphs_known_by_hand():
     complete = graph(4, [(j, i) for i in range(4) for j in range(i)])
     assert independent_set_counts(complete) == [1, 4, 0, 0, 0]
