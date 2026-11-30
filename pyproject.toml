@@ -1,0 +1,58 @@
+[project]
+name = "rydberg-kernel-lab"
+version = "0.1.0"
+description = "Does a quantum evolution graph kernel beat classical graph baselines? A paired, repeated cross-validated test on MUTAG and PTC_FM"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "AbdelKarim ELJANDOUBI", email = "78537694+eljandoubi@users.noreply.github.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26,<3",
+    "scikit-learn>=1.6,<2",
+    "scipy>=1.11,<2",
+]
+
+[project.optional-dependencies]
+gnn = [
+    "torch>=2.8,<2.9",
+]
+
+[project.scripts]
+rydkernel = "rydkernel.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4,<9",
+    "pytest-cov>=6.0,<8",
+    "ruff>=0.14,<0.15",
+]
+
+[tool.uv.build-backend]
+module-name = "rydkernel"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["rydkernel"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 90
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E501"]
+
+[build-system]
+requires = ["uv_build>=0.12.16,<0.13.0"]
+build-backend = "uv_build"
