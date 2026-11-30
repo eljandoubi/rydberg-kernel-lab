@@ -6,10 +6,18 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
+
 from rydkernel.dataset import load_dataset
 from rydkernel.fetch import DATASETS, fetch
 from rydkernel.report import fill_markers, markdown, summarize, verdicts
-from rydkernel.study import chosen_counts, load_outcomes, run_dataset, save_outcomes
+from rydkernel.study import (
+    chosen_counts,
+    load_outcomes,
+    merge_outcomes,
+    run_dataset,
+    save_outcomes,
+)
 
 
 def command_fetch(args: argparse.Namespace) -> int:
@@ -31,10 +39,18 @@ def command_evaluate(args: argparse.Namespace) -> int:
             gin=not args.no_gin,
             log=print,
         )
-        save_outcomes(args.out / f"outcomes_{name}.npz", data.y, outcomes)
-        (args.out / f"chosen_{name}.json").write_text(
-            json.dumps(chosen_counts(outcomes), indent=1, sort_keys=True), encoding="utf-8"
-        )
+        chosen = chosen_counts(outcomes)
+        outcomes_path = args.out / f"outcomes_{name}.npz"
+        chosen_path = args.out / f"chosen_{name}.json"
+        if args.only and outcomes_path.exists():
+            stored_y, stored = load_outcomes(outcomes_path)
+            if not np.array_equal(stored_y, data.y):
+                raise ValueError(f"{outcomes_path} holds the outcomes of other graphs")
+            outcomes = merge_outcomes(stored, outcomes)
+            if chosen_path.exists():
+                chosen = {**json.loads(chosen_path.read_text(encoding="utf-8")), **chosen}
+        save_outcomes(outcomes_path, data.y, outcomes)
+        chosen_path.write_text(json.dumps(chosen, indent=1, sort_keys=True), encoding="utf-8")
     return 0
 
 
@@ -71,7 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_argument("--repeats", type=int, default=5)
     sub.add_argument("--folds", type=int, default=10)
     sub.add_argument("--jobs", type=int, default=1)
-    sub.add_argument("--only", nargs="*", help="run only these methods")
+    sub.add_argument(
+        "--only", nargs="*", help="run only these methods and add them to the stored outcomes"
+    )
     sub.add_argument("--no-gin", action="store_true")
     sub.set_defaults(run=command_evaluate)
 

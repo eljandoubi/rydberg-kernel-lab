@@ -66,6 +66,19 @@ def run_dataset(
     return outcomes
 
 
+def merge_outcomes(stored: dict[str, Outcome], new: dict[str, Outcome]) -> dict[str, Outcome]:
+    """Outcomes of a partial run added to the stored ones; the shuffled controls stay last."""
+    for name, out in new.items():
+        if any(other.correct.shape != out.correct.shape for other in stored.values()):
+            raise ValueError(
+                f"{name} was run with other repeats or on other graphs than the stored outcomes"
+            )
+    merged = {**stored, **new}
+    plain = {name: out for name, out in merged.items() if not name.endswith(SHUFFLED)}
+    controls = {name: out for name, out in merged.items() if name.endswith(SHUFFLED)}
+    return {**plain, **controls}
+
+
 def chosen_counts(outcomes: dict[str, Outcome]) -> dict[str, dict[str, int]]:
     """How often each hyperparameter setting won the inner folds, per method."""
     return {

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from rydkernel.dataset import Dataset, Quantum
 from rydkernel.graphs import Graph
@@ -8,6 +9,7 @@ from rydkernel.study import (
     chosen_counts,
     labels_for,
     load_outcomes,
+    merge_outcomes,
     run_dataset,
     save_outcomes,
 )
@@ -69,6 +71,25 @@ def test_outcomes_survive_a_save_and_load(tmp_path):
     assert set(loaded) == {"a", "b@shuffled"}
     assert (loaded["a"].correct == outcomes["a"].correct).all()
     assert np.allclose(loaded["a"].score, outcomes["a"].score)
+
+
+def test_merge_adds_new_methods_replaces_repeated_ones_and_keeps_the_controls_last():
+    def out(value):
+        return Outcome(np.full((1, 4), value, bool), np.zeros((1, 4)), [])
+
+    stored = {"majority": out(True), "size": out(True), "size@shuffled": out(True)}
+    new = {"majority": out(True), "wl": out(False), "size": out(False)}
+    merged = merge_outcomes(stored, new)
+    assert list(merged) == ["majority", "size", "wl", "size@shuffled"]
+    assert not merged["size"].correct.any()
+    assert merged["size@shuffled"].correct.all()
+
+
+def test_merge_refuses_outcomes_with_another_number_of_repeats():
+    stored = {"size": Outcome(np.ones((5, 4), bool), np.zeros((5, 4)), [])}
+    new = {"wl": Outcome(np.ones((1, 4), bool), np.zeros((1, 4)), [])}
+    with pytest.raises(ValueError, match="other repeats"):
+        merge_outcomes(stored, new)
 
 
 def test_chosen_counts_tally_the_winning_settings():
