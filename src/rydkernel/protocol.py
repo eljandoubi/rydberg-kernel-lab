@@ -73,6 +73,14 @@ def one_fold(
     return model.predict(block) == y[test], model.decision_function(block), key, c
 
 
+def outer_splits(y: np.ndarray, repeats: int, folds: int, seed: int):
+    """Stratified train and test indices; each repeat reshuffles the graphs."""
+    for repeat in range(repeats):
+        outer = StratifiedKFold(folds, shuffle=True, random_state=seed * 1000 + repeat)
+        for fold, (train, test) in enumerate(outer.split(np.zeros(len(y)), y)):
+            yield repeat, fold, train, test
+
+
 def evaluate_family(
     family: Family,
     y: np.ndarray,
@@ -85,12 +93,10 @@ def evaluate_family(
 ) -> Outcome:
     """Nested cross-validation repeated with new splits; every graph is tested once per repeat."""
     jobs, tests = [], []
-    for repeat in range(repeats):
-        outer = StratifiedKFold(folds, shuffle=True, random_state=seed * 1000 + repeat)
-        for fold, (train, test) in enumerate(outer.split(np.zeros(len(y)), y)):
-            inner_seed = (seed * 1000 + repeat) * 100 + fold
-            jobs.append(delayed(one_fold)(family, y, train, test, inner, c_grid, inner_seed))
-            tests.append((repeat, fold, test))
+    for repeat, fold, train, test in outer_splits(y, repeats, folds, seed):
+        inner_seed = (seed * 1000 + repeat) * 100 + fold
+        jobs.append(delayed(one_fold)(family, y, train, test, inner, c_grid, inner_seed))
+        tests.append((repeat, fold, test))
     results = Parallel(n_jobs=n_jobs, prefer="threads")(jobs)
     correct = np.full((repeats, len(y)), -1, dtype=np.int8)
     score = np.zeros((repeats, len(y)))
@@ -107,10 +113,8 @@ def evaluate_family(
 def evaluate_majority(y: np.ndarray, repeats: int = 5, folds: int = 10, seed: int = 0) -> Outcome:
     """Always predict the commonest class of the training folds, on the same splits."""
     correct = np.zeros((repeats, len(y)), dtype=bool)
-    for repeat in range(repeats):
-        outer = StratifiedKFold(folds, shuffle=True, random_state=seed * 1000 + repeat)
-        for train, test in outer.split(np.zeros(len(y)), y):
-            correct[repeat, test] = y[test] == np.bincount(y[train]).argmax()
+    for repeat, _, train, test in outer_splits(y, repeats, folds, seed):
+        correct[repeat, test] = y[test] == np.bincount(y[train]).argmax()
     return Outcome(correct=correct, score=np.zeros(correct.shape), chosen=[])
 
 

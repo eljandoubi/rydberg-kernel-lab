@@ -5,6 +5,7 @@ from rydkernel.protocol import (
     Family,
     evaluate_family,
     evaluate_majority,
+    outer_splits,
     select,
     shuffled_labels,
 )
@@ -98,3 +99,21 @@ def test_shuffled_labels_keep_the_class_counts_and_change_the_order():
     assert sorted(shuffled) == sorted(y)
     assert (shuffled != y).any()
     assert (shuffled_labels(y, seed=1) == shuffled).all()
+
+
+def test_outer_splits_test_each_graph_once_per_repeat_with_disjoint_train_parts():
+    y = np.array([0] * 30 + [1] * 20)
+    splits = list(outer_splits(y, repeats=2, folds=5, seed=0))
+    assert len(splits) == 10
+    for repeat in (0, 1):
+        tested = np.concatenate([test for r, _, _, test in splits if r == repeat])
+        assert sorted(tested) == list(range(50))
+    for _, _, train, test in splits:
+        assert set(train).isdisjoint(test)
+        assert set(y[test]) == {0, 1}
+        assert y[test].sum() == 4
+    first = [test for r, f, _, test in splits if (r, f) == (0, 0)][0]
+    second = [test for r, f, _, test in splits if (r, f) == (1, 0)][0]
+    assert not np.array_equal(first, second)
+    again = list(outer_splits(y, repeats=2, folds=5, seed=0))
+    assert all(np.array_equal(a[3], b[3]) for a, b in zip(splits, again, strict=True))
